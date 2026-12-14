@@ -1,0 +1,33 @@
+name: Network Analyzer Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run automated tests
+        run: python -m unittest -v test_network_analyzer
+      - name: Smoke test dashboard
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          app = AppTest.from_file('app.py', default_timeout=60).run()
+          assert not app.exception, app.exception
+          assert not app.error, app.error
+          assert any(m.label == 'Total Packets' and m.value == '100' for m in app.metric), app.metric
+          print('Dashboard smoke test passed.')
+          PY
